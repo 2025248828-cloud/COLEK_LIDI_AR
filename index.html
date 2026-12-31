@@ -33,6 +33,13 @@ body{position:relative;isolation:isolate}#xrOverlay{position:fixed;inset:0;z-ind
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+
+const sounds=Object.fromEntries(['start','correct','wrong','over','music'].map(k=>[k,new Audio(k+'.mp3')]));
+for(const a of Object.values(sounds))a.preload='auto';
+sounds.music.loop=true;sounds.music.volume=.28;
+function playSound(k){const a=sounds[k];a.currentTime=0;a.play().catch(()=>{});}
+function stopMusic(){sounds.music.pause();sounds.music.currentTime=0;}
+
 const N=20, R=.0055, palette=['#f8f4e9','#2b72c4','#14376f','#3c9457','#242329','#eac551','#ca3a43'];
 const distPoint=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;const t=len?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
 const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
@@ -41,7 +48,7 @@ AFRAME.registerComponent('colek-game',{
  init(){
   this.scene=this.el.sceneEl;this.root=new THREE.Group();this.el.object3D.add(this.root);this.root.visible=false;this.sticks=[];this.tracked=false;this.running=false;this.ended=false;this.score=0;this.time=60;this.session=null;this.hitSource=null;this.lastHit=null;
   this.raycaster=new THREE.Raycaster();this.makeBoard();this.reset();
-  $('reset').onclick=$('again').onclick=()=>this.reset();
+  $('reset').onclick=$('again').onclick=()=>{playSound('start');this.reset();};
   this.scene.addEventListener('loaded',()=>this.bindTouch(),{once:true});
   if(this.scene.hasLoaded)this.bindTouch();
  },
@@ -98,16 +105,16 @@ AFRAME.registerComponent('colek-game',{
  },
  update(){$('score').textContent=this.score;$('timer').textContent=this.time;$('left').textContent=this.sticks.filter(x=>!x.removed).length},
  begin(){
-  if(this.running||this.ended)return;this.running=true;this.deadline=Date.now()+60000;$('status').textContent='Pick a highlighted stick!';
+  if(this.running||this.ended)return;this.running=true;playSound('music');this.deadline=Date.now()+60000;$('status').textContent='Pick a highlighted stick!';
   this.timer=setInterval(()=>{this.time=Math.max(0,Math.ceil((this.deadline-Date.now())/1000));this.update();if(!this.time)this.finish(false)},150);
  },
  finish(won){
-  if(this.ended)return;this.ended=true;this.running=false;clearInterval(this.timer);$('scan').hidden=true;$('result').textContent=won?'ALL STICKS CLEARED!':'GAME OVER!';$('finalScore').textContent=this.score;$('over').hidden=false;
+  if(this.ended)return;this.ended=true;this.running=false;stopMusic();playSound('over');clearInterval(this.timer);$('scan').hidden=true;$('result').textContent=won?'ALL STICKS CLEARED!':'GAME OVER!';$('finalScore').textContent=this.score;$('over').hidden=false;
  },
  pick(s){
   if(!this.running||this.ended||s.removed)return;if(Date.now()>=this.deadline){this.finish(false);return}
   const blocked=this.sticks.some(t=>!t.removed&&t.i>s.i&&overlap(s,t));
-  this.score+=blocked?-5:10;clearTimeout(this.flashTimer);$('feedback').textContent=blocked?'−5 POINTS!':'+10 POINTS!';$('feedback').style.color=blocked?'#ff9e89':'#dce1b6';
+  playSound(blocked?'wrong':'correct');this.score+=blocked?-5:10;clearTimeout(this.flashTimer);$('feedback').textContent=blocked?'−5 POINTS!':'+10 POINTS!';$('feedback').style.color=blocked?'#ff9e89':'#dce1b6';
   $('status').textContent=blocked?'Trapped! Try another stick.':'Good pick!';
   if(!blocked){s.removed=true;s.mesh.visible=false}else{s.wrongUntil=Date.now()+800;clearTimeout(s.wrongTimer);s.wrongTimer=setTimeout(()=>{s.wrongUntil=0;this.refreshHighlights()},800)}this.refreshHighlights();
   this.update();this.flashTimer=setTimeout(()=>$('feedback').textContent='',1000);
@@ -118,6 +125,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  const scene=document.querySelector('a-scene');
  const fail=message=>{$('start').hidden=false;$('error').hidden=false;$('error').textContent=message;$('startBtn').disabled=false;$('startBtn').textContent='TRY AGAIN';};
  $('startBtn').onclick=async()=>{
+  playSound('start');
   $('startBtn').disabled=true;$('startBtn').textContent='OPENING CAMERA…';$('error').hidden=true;
   let stream;
   try{
@@ -130,7 +138,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    $('start').hidden=true;$('scan').hidden=false;$('status').textContent='Tap the screen to place the sticks.';
   }catch(error){stream?.getTracks().forEach(t=>t.stop());fail(error.name==='NotAllowedError'?'Allow camera access in Chrome and try again.':error.message||'Camera could not start.');}
  };
- window.addEventListener('pagehide',()=> $('cameraFeed').srcObject?.getTracks().forEach(t=>t.stop()));
+ window.addEventListener('pagehide',()=>{stopMusic();for(const a of Object.values(sounds))a.pause();$('cameraFeed').srcObject?.getTracks().forEach(t=>t.stop());});
 });
 </script>
 <a-scene renderer="colorManagement: true; alpha: true; antialias: true" background="transparent:true" vr-mode-ui="enabled:false" device-orientation-permission-ui="enabled:false" embedded>
