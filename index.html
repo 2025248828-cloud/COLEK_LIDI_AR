@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Colek Lidi AR - 3D & Scoreboard</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        background: #0f172a;
+      }
+
+      /* 3D perspective container when 3D view mode is toggled */
+      .stage-wrap {
+        width: 100%;
+        height: 100%;
+        transition: transform 0.35s ease, filter 0.35s ease;
+        transform-origin: center center;
+      }
+
+      .stage-wrap.view-3d {
+        transform: perspective(1100px) rotateX(14deg) scale(0.96);
+      }
+
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+
+      .hud {
+        position: fixed;
+        left: 14px;
+        right: 14px;
+        bottom: 14px;
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        border-radius: 18px;
+        background: rgba(15, 23, 42, 0.92);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #f8fafc;
+        z-index: 100;
+      }
+
+      .hud.visible {
+        display: flex;
+      }
+
+      .hud-top {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .badge {
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        background: #1e293b;
+        border: 1px solid #334155;
+      }
+
+      .badge-score {
+        color: #38bdf8;
+      }
+
+      .badge-lives {
+        color: #f87171;
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 8px;
+      }
+
+      button {
+        border: none;
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn-3d {
+        background: #f59e0b;
+        color: #0f172a;
+      }
+
+      .btn-3d.active {
+        background: #38bdf8;
+        color: #0f172a;
+      }
+
+      .btn-board {
+        background: #334155;
+        color: #f8fafc;
+      }
+
+      .status-box {
+        font-size: 13px;
+        color: #e2e8f0;
+        background: rgba(2, 6, 23, 0.55);
+        padding: 8px 10px;
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .stick-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-height: 92px;
+        overflow-y: auto;
+      }
+
+      .stick-btn {
+        background: #1e293b;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        padding: 6px 9px;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .stick-btn.picked {
+        opacity: 0.3;
+        text-decoration: line-through;
+        pointer-events: none;
+      }
+
+      /* Scoreboard modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.75);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 200;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal {
+        width: min(380px, 100%);
+        background: #0f172a;
+        border: 1px solid #334155;
+        border-radius: 18px;
+        padding: 18px;
+        color: #f8fafc;
+      }
+
+      .modal h3 {
+        margin: 0 0 10px;
+        font-size: 16px;
+      }
+
+      .scores-list {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 14px;
+        display: grid;
+        gap: 6px;
+        font-size: 13px;
+      }
+
+      .scores-list li {
+        display: flex;
+        justify-content: space-between;
+        background: #1e293b;
+        padding: 8px 10px;
+        border-radius: 8px;
+      }
+    </style>
+    <script src="https://www.kivicube.com/lib/iframe-plugin.js"></script>
+  </head>
+  <body>
+    <div class="stage-wrap" id="stageWrap">
+      <iframe
+        id="kivicubeScene"
+        scene-id="IpdImYggDpFMP99kX8lA1vQ4pVmfYdnq"
+        title="Aha - Colek Lidi"
+      ></iframe>
+    </div>
+
+    <div class="hud" id="gameHud">
+      <div class="hud-top">
+        <span class="badge badge-score" id="scoreBadge">Score: 0</span>
+        <span class="badge badge-lives" id="livesBadge">Lives: 3</span>
+        <div class="btn-group">
+          <button class="btn-3d" id="view3dBtn" type="button">3D View</button>
+          <button class="btn-board" id="scoreboardBtn" type="button">Scoreboard</button>
+        </div>
+      </div>
+      <div class="status-box" id="statusBox">Scan the Colek Lidi board to start.</div>
+      <div class="stick-grid" id="stickGrid"></div>
+    </div>
+
+    <div class="modal-backdrop" id="scoreboardModal">
+      <div class="modal">
+        <h3>Colek Lidi Scoreboard (Top 5)</h3>
+        <ul class="scores-list" id="scoresList"></ul>
+        <div class="btn-group">
+          <button class="btn-3d" id="saveScoreBtn" type="button">Save Current Score</button>
+          <button class="btn-board" id="closeModalBtn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+         <script>
+      const STORAGE_KEY = "colek_lidi_scoreboard_v1";
+
+      const STICKS = [
+        { id: "lidiputih-1", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: [] },
+        { id: "lidiputih-2", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: ["lidiputih-1"] },
+        { id: "lidiputih-3", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: ["lidiputih-2"] },
+        { id: "lidiputih-4", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: ["lidiputih-3"] },
+        { id: "lidibiru-1",    points: 10, penaltyPts: 5,  penaltyLives: 1, blockedBy: [] },
+        { id: "lidibiru-2",    points: 10, penaltyPts: 5,  penaltyLives: 1, blockedBy: ["lidibiru-1"] },
+        { id: "lidibiru-3",    points: 10, penaltyPts: 5,  penaltyLives: 1, blockedBy: ["lidibiru-2"] },
+        { id: "lidibirugelap", points: 15, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidibiru-1", "lidiputih-1"] },
+        { id: "lidihijau-1",   points: 15, penaltyPts: 6,  penaltyLives: 1, blockedBy: ["lidibiru-1"] },
+        { id: "lidihijau-2",   points: 15, penaltyPts: 6,  penaltyLives: 1, blockedBy: ["lidihijau-1"] },
+        { id: "lidihijau-3",   points: 15, penaltyPts: 6,  penaltyLives: 1, blockedBy: ["lidihijau-2"] },
+        { id: "lidikuning-1",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidiputih-2"] },
+        { id: "lidikuning-2",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidikuning-1"] },
+        { id: "lidikuning-3",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidikuning-2"] },
+        { id: "lidikuning-4",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidikuning-3"] },
+        { id: "lidimerah-1",   points: 25, penaltyPts: 10, penaltyLives: 1, blockedBy: ["lidihijau-1", "lidikuning-1"] },
+        { id: "lidimerah-2",   points: 25, penaltyPts: 10, penaltyLives: 1, blockedBy: ["lidimerah-1"] },
+        { id: "lidimerah-3",   points: 25, penaltyPts: 10, penaltyLives: 1, blockedBy: ["lidimerah-2"] },
+        { id: "lidihitam-3",   points: 35, penaltyPts: 15, penaltyLives: 2, blockedBy: ["lidimerah-1", "lidikuning-2"] },
+        { id: "lidihitam-4",   points: 35, penaltyPts: 15, penaltyLives: 2, blockedBy: ["lidihitam-3"] }
+      ];
+
+      const state = {
+        tracked: false,
+        is3D: false,
+        score: 0,
+        lives: 4,
+        picked: new Set()
+      };
+
+      const iframeEl = document.querySelector("#kivicubeScene");
+      const stageWrapEl = document.querySelector("#stageWrap");
+      const hudEl = document.querySelector("#gameHud");
+      const scoreBadgeEl = document.querySelector("#scoreBadge");
+      const livesBadgeEl = document.querySelector("#livesBadge");
+      const view3dBtnEl = document.querySelector("#view3dBtn");
+      const scoreboardBtnEl = document.querySelector("#scoreboardBtn");
+      const statusBoxEl = document.querySelector("#statusBox");
+      const stickGridEl = document.querySelector("#stickGrid");
+      const modalEl = document.querySelector("#scoreboardModal");
+      const scoresListEl = document.querySelector("#scoresList");
+      const saveScoreBtnEl = document.querySelector("#saveScoreBtn");
+      const closeModalBtnEl = document.querySelector("#closeModalBtn");
+
+      // Show HUD immediately once scene starts so UI isn't stuck hidden if "tracked" doesn't fire on iframeEl
+      hudEl.classList.add("visible");
+
+      function renderHUD(message) {
+        scoreBadgeEl.textContent = `Score: ${state.score}`;
+        livesBadgeEl.textContent = `Lives: ${state.lives}`;
+        view3dBtnEl.textContent = state.is3D ? "Flat View" : "3D View";
+        view3dBtnEl.classList.toggle("active", state.is3D);
+        if (message) statusBoxEl.textContent = message;
+
+        document.querySelectorAll(".stick-btn").forEach((btn) => {
+          const id = btn.dataset.id;
+          btn.classList.toggle("picked", state.picked.has(id));
+          // Allow picking once tracked OR once sceneStart has occurred
+          btn.disabled = !state.tracked || state.lives <= 0 || state.picked.has(id);
+        });
+      }
+
+      function onPickStick(stickId) {
+        if (!state.tracked || state.lives <= 0 || state.picked.has(stickId)) return;
+        const cfg = STICKS.find((s) => s.id === stickId);
+        if (!cfg) return;
+
+        const blockers = cfg.blockedBy.filter((b) => !state.picked.has(b));
+        if (blockers.length > 0) {
+          state.score = Math.max(0, state.score - cfg.penaltyPts);
+          state.lives = Math.max(0, state.lives - cfg.penaltyLives);
+          renderHUD(
+            state.lives <= 0
+              ? `Game Over! ${cfg.id} was blocked by ${blockers[0]}.`
+              : `Penalty on ${cfg.id}! Blocked by ${blockers[0]} (-${cfg.penaltyPts} pts, -${cfg.penaltyLives} life).`
+          );
+          return;
+        }
+
+        state.picked.add(stickId);
+        state.score += cfg.points;
+
+        if (state.picked.size === STICKS.length) {
+          renderHUD(`Cleared all sticks! Final Score: ${state.score}`);
+        } else {
+          renderHUD(`Collected ${cfg.id} (+${cfg.points} pts).`);
+        }
+      }
+
+      function buildButtons() {
+        stickGridEl.innerHTML = "";
+        STICKS.forEach((s) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "stick-btn";
+          btn.dataset.id = s.id;
+          btn.textContent = `${s.id} (+${s.points})`;
+          btn.addEventListener("click", () => onPickStick(s.id));
+          stickGridEl.appendChild(btn);
+        });
+      }
+
+      function loadScores() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function renderScoreboard() {
+        const list = loadScores();
+        scoresListEl.innerHTML = list.length
+          ? list.map((row, idx) => `<li><span>#${idx + 1} ${row.label}</span><strong>${row.score} pts</strong></li>`).join("")
+          : `<li><span>No scores saved yet</span><strong>0 pts</strong></li>`;
+      }
+
+      view3dBtnEl.addEventListener("click", () => {
+        state.is3D = !state.is3D;
+        stageWrapEl.classList.toggle("view-3d", state.is3D);
+        renderHUD(state.is3D ? "3D perspective view enabled." : "Standard view enabled.");
+      });
+
+      scoreboardBtnEl.addEventListener("click", () => {
+        renderScoreboard();
+        modalEl.classList.add("open");
+      });
+
+      saveScoreBtnEl.addEventListener("click", () => {
+        const current = loadScores();
+        current.push({
+          label: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          score: state.score
+        });
+        current.sort((a, b) => b.score - a.score);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(current.slice(0, 5)));
+        renderScoreboard();
+      });
+
+      closeModalBtnEl.addEventListener("click", () => {
+        modalEl.classList.remove("open");
+      });
+
+      function activateGameplay(msg) {
+        state.tracked = true;
+        hudEl.classList.add("visible");
+        renderHUD(msg);
+      }
+
+      iframeEl.addEventListener("sceneStart", () => {
+        console.log("Kivicube event: sceneStart");
+        activateGameplay("Scene loaded! Scan the Colek Lidi board to play.");
+      });
+
+      iframeEl.addEventListener("tracked", () => {
+        console.log("Kivicube event: tracked");
+        activateGameplay("Board tracked! Sticks are dropping—pick unblocked sticks first.");
+      });
+
+      iframeEl.addEventListener("lostTrack", () => {
+        console.log("Kivicube event: lostTrack");
+        renderHUD("Tracking lost. Point camera back at the Colek Lidi board.");
+      });
+
+      buildButtons();
+      renderHUD("Waiting for scene to start...");
+    </script>
+  </body>
+</html>
