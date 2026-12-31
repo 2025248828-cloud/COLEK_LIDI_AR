@@ -1,138 +1,110 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Colek Lidi AR</title>
-<script src="https://www.kivicube.com/lib/iframe-plugin.js"></script>
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#273b2e;color:#fff8e8}
-iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1}
-[hidden]{display:none!important}button{font:inherit;cursor:pointer;border:0;font-weight:850;border-radius:14px;padding:15px 18px;color:#294232;background:#f4d17f}button:disabled{opacity:.6;cursor:wait}
-#hud{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;gap:10px;z-index:3;pointer-events:none}
-.stat{flex:1;background:#233e32ed;border:1px solid #d4ba79;border-radius:17px;text-align:center;padding:9px 6px;font-size:11px;font-weight:800;letter-spacing:.08em}
-.value{display:block;font-size:25px;line-height:1.3;color:#f4d17f;letter-spacing:0;margin-top:3px}
-#status{position:fixed;top:102px;left:14px;right:14px;z-index:3;text-align:center;pointer-events:none}
-#message{display:inline-block;max-width:100%;background:#233e32ed;padding:10px 14px;border-radius:15px;font-size:13px;font-weight:750}
-#feedback{font-weight:950;font-size:29px;margin-top:9px;text-shadow:0 2px 5px #17251d}
-#tools{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:15px;right:15px;z-index:4;display:flex;gap:10px;justify-content:center;pointer-events:none}
-#tools button{pointer-events:auto;border:1px solid #dec481;padding:11px 15px;background:#233e32ee;color:#fff3c9;font-size:12px}
-.overlay{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:22px;background:linear-gradient(145deg,#243e30f5,#75905ff0);overflow:auto}
-.card{width:min(100%,380px);background:#f8efd7;color:#294232;border-radius:27px;box-shadow:0 14px 55px #102c2155;padding:26px 23px;border:2px solid #d3b575;text-align:center}
-.card h1{margin:5px 0 14px;font-size:43px;letter-spacing:-.045em;line-height:1.05}.card h2{font-size:32px;margin:5px 0 14px;letter-spacing:-.04em}.card p{font-size:14px;line-height:1.55}.card button{width:100%;margin-top:10px;background:#2f543d;color:#fff8e8}
-.card .secondary{background:transparent;color:#294232;border:1px solid #294232}
-.rules{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.rule{background:#e0edcd;padding:11px 4px;border-radius:14px;font-size:12px;font-weight:700}.rule.bad{background:#f6d6bd}.rule strong{display:block;font-size:25px}
-.sticks{position:relative;width:190px;height:100px;margin:0 auto 14px;background:#e3d5af;border-radius:50%}.sticks i{display:block;position:absolute;left:30px;top:43px;width:132px;height:7px;background:#a37640;border-radius:9px;box-shadow:0 2px 3px #442f1d55}.sticks i:nth-child(1){transform:rotate(32deg)}.sticks i:nth-child(2){transform:rotate(-18deg);background:#cb9d5f}.sticks i:nth-child(3){transform:rotate(64deg);background:#82633d}.sticks i:nth-child(4){transform:rotate(-45deg);background:#d7b67a}.sticks i:nth-child(5){transform:rotate(5deg);background:#a9814d}
-#diagnostic{position:fixed;inset:12%;z-index:11;background:#f8efd7;color:#294232;padding:18px;overflow:auto;border-radius:18px;box-shadow:0 8px 50px #0006}#diagnostic pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}#diagnostic button{margin:3px}
-#finalScore{font-weight:950;font-size:60px;line-height:1;margin:15px 0;color:#2f543d}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#25392c;color:#fff5d9;font-family:system-ui,sans-serif}
+body{position:relative;isolation:isolate}body>video{z-index:0!important;pointer-events:none}a-scene{position:absolute!important;inset:0;z-index:1;background:transparent!important}canvas{touch-action:none}[hidden]{display:none!important}
+#hud{position:fixed;top:0;left:0;right:0;padding:max(14px,env(safe-area-inset-top)) 14px 18px;display:flex;gap:8px;z-index:5;background:linear-gradient(#16281ee8,transparent);pointer-events:none}
+.stat{flex:1;padding:9px 6px;background:#233e32ec;border:1px solid #bda56c;border-radius:14px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.08em}.value{display:block;color:#f5d181;font-size:24px;margin-top:3px;letter-spacing:0}
+#bottom{position:fixed;bottom:0;left:0;right:0;padding:16px 14px max(18px,env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent,#182d21e8);pointer-events:none;z-index:5}#status{font-size:14px;font-weight:750;display:table;margin:0 auto 10px;background:#233e32e8;padding:9px 12px;border-radius:15px}
+#feedback{font-size:32px;font-weight:950;text-shadow:0 2px 5px #1d2b20;min-height:38px}button{font:inherit;font-weight:850;padding:13px 18px;background:#f4d17f;color:#294232;cursor:pointer;border:0;border-radius:13px;pointer-events:auto}button:disabled{opacity:.55;cursor:wait}
+#scan{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3}.frame{width:76%;max-width:390px;aspect-ratio:1.33;border:2px dashed #f4d17f;border-radius:20px;display:grid;place-items:center}.frame span{padding:8px 12px;background:#233e32e8;border-radius:15px;color:#f9dfa0;font-size:12px;font-weight:800}
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:22px;overflow-y:auto;background:linear-gradient(140deg,#293e30,#7d9368)}.card{width:min(100%,390px);background:#f8efd7;color:#294232;border:2px solid #d7ba7b;border-radius:27px;box-shadow:0 14px 45px #12281966;padding:25px 23px;text-align:center}
+.card h1{font-size:42px;line-height:1.05;letter-spacing:-.045em;margin:0 0 14px}.card p{font-size:14px;line-height:1.55}.card button{background:#2f543d;color:#fff8e8;width:100%;margin-top:10px}.rules{display:flex;gap:10px;margin:15px 0}.rule{flex:1;background:#e0edcd;border-radius:15px;padding:10px;font-size:12px;font-weight:800}.rule.bad{background:#f6d6bd}.rule strong{display:block;font-size:25px}
+.sticks{position:relative;width:184px;height:94px;margin:0 auto 12px;background:#e3d5af;border-radius:50%}.sticks i{position:absolute;left:29px;top:43px;width:132px;height:7px;background:#a37640;border-radius:9px;box-shadow:0 2px 3px #442f1d55}.sticks i:nth-child(1){transform:rotate(35deg)}.sticks i:nth-child(2){transform:rotate(-22deg);background:#bc3a41}.sticks i:nth-child(3){transform:rotate(63deg);background:#487eb8}.sticks i:nth-child(4){transform:rotate(-50deg);background:#d3b15e}.sticks i:nth-child(5){transform:rotate(5deg);background:#558c50}
+#error{color:#963a35;background:#f9dfd3;padding:10px;border-radius:10px}#finalScore{font-size:60px;font-weight:950;margin:10px}
 </style>
 </head>
 <body>
-<iframe id="scene" allow="camera; microphone; xr-spatial-tracking; gyroscope; accelerometer; autoplay; fullscreen" title="Kivicube Colek Lidi"></iframe>
-<div id="hud" hidden><div class="stat">SCORE<span class="value" id="score">0</span></div><div class="stat">TIME<span class="value" id="timer">60</span></div><div class="stat">STICKS<span class="value" id="remaining">–</span></div></div>
-<div id="status" hidden><div id="message">Scan the card to begin.</div><div id="feedback"></div></div>
-<div id="tools" hidden><button id="retryBtn">RESTART</button><button id="debugBtn" hidden>CHECK OBJECTS</button><button id="pickListBtn" hidden>SELECT LIDI</button></div>
-<div class="overlay" id="startScreen"><div class="card"><h1>COLEK LIDI</h1><div class="sticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p>Pick the topmost stick without disturbing the sticks above it.</p><div class="rules"><div class="rule"><strong>+10</strong>Correct pick</div><div class="rule bad"><strong>−5</strong>Wrong pick</div></div><p>Time limit: 60 seconds.</p><button id="startBtn">START AR</button><p id="startError" hidden></p></div></div>
-<div class="overlay" id="gameOver" hidden><div class="card"><h2 id="endTitle">GAME OVER!</h2><p>Your final score</p><div id="finalScore">0</div><button id="restartBtn">PLAY AGAIN</button></div></div>
-<div id="diagnostic" hidden><h2>Scene objects</h2><p>Choose the vertical axis used by your Kivicube scene. Highest visible stick is picked first.</p><button id="axisY">Y UP</button><button id="axisZ">Z UP</button><button id="axisX">X UP</button><pre id="objectList"></pre><div id="pickList"></div><button id="closeDebug">CLOSE</button></div>
+<div id="hud"><div class="stat">SCORE<span class="value" id="score">0</span></div><div class="stat">TIME<span class="value" id="timer">60</span></div><div class="stat">STICKS<span class="value" id="left">20</span></div></div>
+<div id="scan" hidden><div class="frame"><span>SCAN COLEK LIDI CARD</span></div></div>
+<div id="bottom"><div id="feedback"></div><div id="status">Scan your card to start.</div><button id="reset">PLAY AGAIN</button></div>
+<div class="overlay" id="start"><div class="card"><h1>COLEK LIDI</h1><div class="sticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p>Tap a free stick. Do not pick a stick trapped underneath another stick.</p><div class="rules"><div class="rule"><strong>+10</strong>Correct pick</div><div class="rule bad"><strong>−5</strong>Wrong pick</div></div><p>You have 60 seconds!</p><button id="startBtn">START AR</button><p id="error" hidden></p></div></div>
+<div class="overlay" id="over" hidden><div class="card"><h1 id="result">GAME OVER!</h1><p>Final score</p><div id="finalScore">0</div><button id="again">PLAY AGAIN</button></div></div>
 <script>
 'use strict';
-const SCENE_ID='IpdImYggDpFMP99kX8lA1vQ4pVmfYdnq';
-const STICK_NAME=/(?:stick|lidi)/i;
-// Optional: enter exact names in top-to-bottom order if the models share the same position.
-const TOP_TO_BOTTOM=[];
-// Object dependencies from the existing deployed Colek Lidi scene.
-const BLOCKED_BY={"lidiputih-1":[],"lidiputih-2":["lidiputih-1"],"lidiputih-3":["lidiputih-2"],"lidiputih-4":["lidiputih-3"],"lidibiru-1":[],"lidibiru-2":["lidibiru-1"],"lidibiru-3":["lidibiru-2"],"lidibirugelap":["lidibiru-1","lidiputih-1"],"lidihijau-1":["lidibiru-1"],"lidihijau-2":["lidihijau-1"],"lidihijau-3":["lidihijau-2"],"lidikuning-1":["lidiputih-2"],"lidikuning-2":["lidikuning-1"],"lidikuning-3":["lidikuning-2"],"lidikuning-4":["lidikuning-3"],"lidimerah-1":["lidihijau-1","lidikuning-1"],"lidimerah-2":["lidimerah-1"],"lidimerah-3":["lidimerah-2"],"lidihitam-3":["lidimerah-1","lidikuning-2"],"lidihitam-4":["lidihitam-3"]};
-const norm=name=>String(name||"").trim().toLowerCase();
-let heightAxis=1; // 0 = X, 1 = Y, 2 = Z; diagnostic allows you to change it.
 const $=id=>document.getElementById(id);
-const iframe=$('scene');
-let api=null, sceneLoaded=false, sceneStarted=false, tracked=false, entered=false, gameStarted=false, ended=false, busy=false, preparing=false, prepared=false;
-let sticks=[], allObjects=[], handleToStick=new Map(), lastPick=new Map(), score=0, timeLeft=60, deadline=0, interval=null, feedbackTimeout=null;
-const describe=text=>$('message').textContent=text;
-function update(){ $('score').textContent=score;$('timer').textContent=timeLeft;$('remaining').textContent=prepared?sticks.filter(s=>!s.removed).length:'–'; }
-function feedback(text,color){clearTimeout(feedbackTimeout);$('feedback').textContent=text;$('feedback').style.color=color;feedbackTimeout=setTimeout(()=>$('feedback').textContent='',1100)}
-function renderPickList(){const list=$('pickList');list.replaceChildren();for(const stick of sticks.filter(s=>!s.removed)){const b=document.createElement('button');b.textContent=stick.name;b.onclick=()=>{$('diagnostic').hidden=true;pick(stick)};list.appendChild(b)}}
-function showHUD(){if(!entered||!sceneStarted)return;$('hud').hidden=false;$('status').hidden=false;$('tools').hidden=false;$('debugBtn').hidden=prepared;}
-function showError(msg){console.error(msg);$('startError').textContent=msg;$('startError').hidden=false;$('startScreen').hidden=false;$('startBtn').disabled=false;$('startBtn').textContent='TRY AGAIN';}
-function refreshDiagnostic(){const axis=['X','Y','Z'][heightAxis];$('objectList').textContent='Rule: '+(usesBlockMap()?'Named stick dependencies':'Height axis '+axis)+'\n'+allObjects.map(o=>o.name+' | '+(o.pos?o.pos.map(v=>Number(v).toFixed(4)).join(', '):'position unavailable')+(o.stick?'  [STICK]':'')).join('\n')}
-function height(s){return s.pos[heightAxis]}
-function usesBlockMap(){return sticks.length>1&&sticks.every(s=>Object.hasOwn(BLOCKED_BY,norm(s.name))&&BLOCKED_BY[norm(s.name)].every(n=>sticks.some(t=>norm(t.name)===n)))}
-function orderReady(){if(usesBlockMap())return true;if(TOP_TO_BOTTOM.length)return sticks.every(s=>TOP_TO_BOTTOM.includes(s.name));if(sticks.length<2)return true;return sticks.every(s=>s.pos&&Number.isFinite(height(s)))&&Math.max(...sticks.map(height))-Math.min(...sticks.map(height))>1e-7}
-function topmost(stick){const visible=sticks.filter(s=>!s.removed);if(usesBlockMap())return !BLOCKED_BY[norm(stick.name)].some(n=>visible.some(t=>norm(t.name)===n));if(TOP_TO_BOTTOM.length){const sorted=visible.slice().sort((a,b)=>TOP_TO_BOTTOM.indexOf(a.name)-TOP_TO_BOTTOM.indexOf(b.name));return sorted[0]===stick}const highest=Math.max(...visible.map(height));const tolerance=Math.max(1e-7,(Math.max(...sticks.map(height))-Math.min(...sticks.map(height)))*.0001);return height(stick)>=highest-tolerance}
-function canStart(){return entered&&sceneStarted&&prepared&&orderReady()&&!ended}
-function begin(){if(gameStarted||!canStart())return;gameStarted=true;deadline=Date.now()+60000;timeLeft=60;update();describe('PICK THE TOPMOST STICK!');clearInterval(interval);interval=setInterval(()=>{timeLeft=Math.max(0,Math.ceil((deadline-Date.now())/1000));update();if(timeLeft===0)finish(false)},150)}
-function finish(won){if(ended)return;gameStarted=false;ended=true;clearInterval(interval);clearTimeout(feedbackTimeout);$('feedback').textContent='';$('finalScore').textContent=score;$('endTitle').textContent=won?'ALL STICKS CLEARED!':'GAME OVER!';$('gameOver').hidden=false}
-async function pick(stick){
- if(ended||busy||stick.removed||!canStart())return;
- if(Date.now()-(lastPick.get(stick.name)||0)<350)return;lastPick.set(stick.name,Date.now());
- if(!gameStarted)begin();if(!gameStarted||Date.now()>=deadline){finish(false);return}
- busy=true;
- try{
-   if(topmost(stick)){
-     await api.setObjectVisible(stick.handle,false);
-     stick.removed=true;score+=10;feedback('+10 POINTS!','#a8efa6');describe('Good pick! Find the next topmost stick.');
-     if(sticks.every(s=>s.removed)){update();finish(true);return}
-   }else{score-=5;feedback('−5 POINTS!','#ff9d91');describe('Wrong stick! Try the topmost one.')}
-   update();
- }catch(e){console.error(e);describe('Object interaction failed. Check the scene.')}
- finally{busy=false}
-}
-async function prepare(){
- if(!api||!sceneLoaded||preparing||prepared)return;preparing=true;
- try{
-  const handles=await api.getAllObjects();allObjects=await Promise.all(handles.map(async handle=>{const name=await api.getObjectName(handle)||'(unnamed object)';let pos=null;try{pos=await api.getPosition(handle)}catch(e){};return {handle,name,pos,stick:STICK_NAME.test(name),removed:false}}));
-  const named=allObjects.filter(s=>Object.hasOwn(BLOCKED_BY,norm(s.name)));
-  sticks=named.length>=2?named:allObjects.filter(s=>s.stick&&!/(board|playmat|gameboard|tapak|gelanggang|background)/i.test(s.name));
-  refreshDiagnostic();
-  if(sticks.length<2){describe('No separate stick objects found. Name each stick STICK_01, STICK_02, etc.');$('debugBtn').hidden=false;return}
-  // Use both named-object clicks and scene-level clicks. Map child mesh handles to their parent stick.
-  for(const stick of sticks){
-    handleToStick.set(stick.handle.id,stick);
-    try{await api.setObjectVisible(stick.handle,true)}catch(e){console.warn(e)}
-    try{await api.setDisableClick(stick.handle,false)}catch(e){console.warn(e)}
-    try{await api.on('click',()=>pick(stick),stick.handle)}catch(e){console.warn(e)}
-    if(typeof api.getChildren==='function'){
-      const seen=new Set([stick.handle.id]), queue=[stick.handle];
-      while(queue.length&&seen.size<150){
-        let children=[];try{children=await api.getChildren(queue.shift())||[]}catch(e){}
-        for(const child of children){if(seen.has(child.id))continue;seen.add(child.id);handleToStick.set(child.id,stick);queue.push(child);try{await api.setDisableClick(child,false)}catch(e){}}
-      }
-    }
-  }
-  try{await api.on('objectClick',async event=>{
-    if(!event)return;const clicked=event.object;
-    let stick=clicked&&handleToStick.get(clicked.id);
-    if(!stick&&event.name)stick=sticks.find(s=>norm(s.name)===norm(event.name));
-    if(!stick&&clicked){try{const name=await api.getObjectName(clicked);stick=sticks.find(s=>norm(s.name)===norm(name))}catch(e){}}
-    if(stick)pick(stick);
-    else console.log('Unmapped object clicked',event.name,clicked);
-  })}catch(e){console.warn('Scene click listener unavailable',e)}
-  prepared=true;update();$('debugBtn').hidden=true;$('pickListBtn').hidden=false;
-  if(!orderReady()){describe('Stick heights are identical. Check the object positions.');$('debugBtn').hidden=false;}
-  else if(tracked){begin()}else{describe('Scan the card, then pick a stick.')}
- }catch(e){console.error(e);describe('Unable to read scene objects. Open CHECK OBJECTS.');$('debugBtn').hidden=false}
- finally{preparing=false}
-}
-iframe.addEventListener('ready',event=>{api=event.detail?.api||null;prepare()});
-iframe.addEventListener('loadSceneEnd',()=>{sceneLoaded=true;prepare()});
-iframe.addEventListener('sceneStart',()=>{sceneLoaded=true;sceneStarted=true;showHUD();describe('Scan your Colek Lidi card.');prepare();if(tracked)begin()});
-iframe.addEventListener('tracked',()=>{tracked=true;sceneLoaded=true;sceneStarted=true;showHUD();if(prepared&&!orderReady()){describe('Check stick heights before starting.');$('debugBtn').hidden=false;}else if(prepared)begin();else{describe('Card detected. Loading sticks…');prepare()}});
-iframe.addEventListener('lostTrack',()=>{tracked=false;describe('Find your card again.');});
-iframe.addEventListener('error',event=>showError('Kivicube could not start. Check camera permission or scene access. '+(event.detail?.message||'')));
-iframe.addEventListener('incompatibility',()=>showError('Open this page in Chrome or Safari with camera permission.'));
-$('startBtn').onclick=async()=>{
- if(entered){location.reload();return}
- if(!window.kivicubeIframePlugin){showError('Kivicube plugin failed to load. Refresh the page.');return}
- entered=true;$('startBtn').disabled=true;$('startError').hidden=true;$('startScreen').hidden=true;
- try{await kivicubeIframePlugin.openKivicubeScene(iframe,{sceneId:SCENE_ID,hideLogo:false,hideTitle:false,hideDownload:false,cameraPosition:'back',hideLoading:false,hideScan:false,hideTakePhoto:true,hideBackground:false,hideStart:false,disableOpenUrl:false})}
- catch(e){showError('Unable to open the scene: '+(e.message||e))}
-};
-$('restartBtn').onclick=$('retryBtn').onclick=()=>location.reload();
-$('debugBtn').onclick=$('pickListBtn').onclick=()=>{refreshDiagnostic();renderPickList();$('diagnostic').hidden=false};
-$('closeDebug').onclick=()=>{$('diagnostic').hidden=true;if(orderReady()&&tracked)begin()};
-[1,2,0].forEach((axis,i)=>$(['axisY','axisZ','axisX'][i]).onclick=()=>{if(!gameStarted&&!ended){heightAxis=axis;refreshDiagnostic();describe(orderReady()?'Height axis updated. Close to begin.':'No height difference on this axis.')}});
-update();
+const N=20, R=.0055, palette=['#f8f4e9','#2b72c4','#14376f','#3c9457','#242329','#eac551','#ca3a43'];
+const distPoint=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy;const t=len?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/len)):0;return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
+const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+function overlap(s,t){const a=s.a,b=s.b,c=t.a,d=t.b;const abC=cross(a,b,c),abD=cross(a,b,d),cdA=cross(c,d,a),cdB=cross(c,d,b);return (abC*abD<0&&cdA*cdB<0)||Math.min(distPoint(a,c,d),distPoint(b,c,d),distPoint(c,a,b),distPoint(d,a,b))<2*R}
+AFRAME.registerComponent('colek-game',{
+ init(){
+  this.scene=this.el.sceneEl;this.root=new THREE.Group();this.el.object3D.add(this.root);this.sticks=[];this.tracked=false;this.running=false;this.ended=false;this.score=0;this.time=60;this.reset();
+  this.el.addEventListener('targetFound',()=>{this.tracked=true;$('scan').hidden=true;if(!this.ended&&!this.running)this.begin();$('status').textContent='Pick an unblocked stick!'});
+  this.el.addEventListener('targetLost',()=>{this.tracked=false;if(!this.ended)$('scan').hidden=false;$('status').textContent='Find your card again.'});
+  const bind=()=>{const c=this.scene.canvas;if(!c)return;c.style.touchAction='none';c.addEventListener('pointerup',e=>this.click(e))};
+  if(this.scene.canvas)bind();else this.scene.addEventListener('renderstart',bind,{once:true});
+  $('reset').onclick=$('again').onclick=()=>this.reset();
+ },
+ makeStick(i){
+  const len=.39+Math.random()*.17,angle=Math.random()*Math.PI,x=(Math.random()-.5)*.23,y=(Math.random()-.5)*.18,z=.012+i*.011;
+  const dx=Math.cos(angle)*len/2,dy=Math.sin(angle)*len/2;
+  const a={x:x-dx,y:y-dy},b={x:x+dx,y:y+dy};
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(R,R,len,10),new THREE.MeshStandardMaterial({color:palette[i%palette.length],roughness:.75,metalness:0}));
+  mesh.position.set(x,y,z);mesh.rotation.z=angle-Math.PI/2;this.root.add(mesh);
+  return {i,a,b,z,mesh,removed:false};
+ },
+ reset(){
+  if(this.timer)clearInterval(this.timer);if(this.flashTimer)clearTimeout(this.flashTimer);for(const s of this.sticks){this.root.remove(s.mesh);s.mesh.geometry.dispose();s.mesh.material.dispose()}
+  this.sticks=Array.from({length:N},(_,i)=>this.makeStick(i));this.running=false;this.ended=false;this.score=0;this.time=60;$('over').hidden=true;$('feedback').textContent='';this.update();
+  if(this.tracked){$('scan').hidden=true;this.begin()}else{$('status').textContent='Scan your card to start.'}
+ },
+ update(){$('score').textContent=this.score;$('timer').textContent=this.time;$('left').textContent=this.sticks.filter(x=>!x.removed).length},
+ begin(){
+  if(this.running||this.ended)return;this.running=true;this.deadline=Date.now()+60000;$('status').textContent='Pick an unblocked stick!';
+  this.timer=setInterval(()=>{this.time=Math.max(0,Math.ceil((this.deadline-Date.now())/1000));this.update();if(!this.time)this.finish(false)},150);
+ },
+ finish(won){
+  if(this.ended)return;this.ended=true;this.running=false;clearInterval(this.timer);$('scan').hidden=true;$('result').textContent=won?'ALL STICKS CLEARED!':'GAME OVER!';$('finalScore').textContent=this.score;$('over').hidden=false;
+ },
+ click(event){
+  if(!this.tracked||!this.running||this.ended)return;
+  const camera=this.scene.camera, canvas=this.scene.canvas, rect=canvas.getBoundingClientRect();if(!camera||!rect.width)return;
+  this.root.updateWorldMatrix(true,false);camera.updateMatrixWorld();
+  const project=(p,z)=>{const v=new THREE.Vector3(p.x,p.y,z).applyMatrix4(this.root.matrixWorld).project(camera);return {x:rect.left+(v.x+1)*rect.width/2,y:rect.top+(1-v.y)*rect.height/2}};
+  const point={x:event.clientX,y:event.clientY};
+  let best=null;
+  for(const s of this.sticks){if(s.removed)continue;const a=project(s.a,s.z),b=project(s.b,s.z),distance=distPoint(point,a,b);if(distance>18)continue;
+   if(!best||distance<best.distance-3||(Math.abs(distance-best.distance)<=3&&s.i>best.stick.i))best={stick:s,distance}}
+  if(best)this.pick(best.stick);
+ },
+ pick(s){
+  if(!this.running||this.ended||s.removed)return;if(Date.now()>=this.deadline){this.finish(false);return}
+  const blocked=this.sticks.some(t=>!t.removed&&t.i>s.i&&overlap(s,t));
+  this.score+=blocked?-5:10;clearTimeout(this.flashTimer);$('feedback').textContent=blocked?'−5 POINTS!':'+10 POINTS!';$('feedback').style.color=blocked?'#ff9e89':'#b8f6a8';
+  $('status').textContent=blocked?'Trapped! Try another stick.':'Good pick!';
+  if(!blocked){s.removed=true;s.mesh.visible=false}
+  this.update();this.flashTimer=setTimeout(()=>$('feedback').textContent='',1000);
+  if(this.sticks.every(t=>t.removed))this.finish(true);
+ }
+});
+window.addEventListener('DOMContentLoaded',()=>{
+ const scene=document.querySelector('a-scene');
+ const fail=message=>{$('start').hidden=false;$('error').hidden=false;$('error').textContent=message;$('startBtn').disabled=false;$('startBtn').textContent='TRY AGAIN';$('scan').hidden=true};
+ scene.addEventListener('arReady',()=>{$('start').hidden=true;$('scan').hidden=false;$('status').textContent='Camera ready — scan the card.'});
+ scene.addEventListener('arError',()=>fail('Camera unavailable. Allow camera access in Chrome or Safari and refresh.'));
+ $('startBtn').onclick=async()=>{
+  $('startBtn').disabled=true;$('startBtn').textContent='OPENING CAMERA…';$('error').hidden=true;
+  try{
+   if(!window.isSecureContext)throw Error('Open the GitHub Pages HTTPS link.');
+   const response=await fetch('./targets.mind',{cache:'no-store'});
+   if(!response.ok)throw Error('targets.mind is missing. Put it next to index.html.');
+   if(!scene.hasLoaded)await new Promise(resolve=>scene.addEventListener('loaded',resolve,{once:true}));
+   scene.systems['mindar-image-system'].start();
+  }catch(error){fail(error.message||'AR could not start.')}
+ };
+});
 </script>
+<a-scene mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; warmupTolerance: 5; missTolerance: 10" renderer="colorManagement: true; alpha: true; antialias: true" vr-mode-ui="enabled:false" xr-mode-ui="enabled:false" device-orientation-permission-ui="enabled:false" embedded>
+<a-entity light="type:ambient; intensity:1.4"></a-entity><a-entity light="type:directional; intensity:2.0" position="-1 2 3"></a-entity>
+<a-camera position="0 0 0" look-controls="enabled:false"></a-camera>
+<a-entity mindar-image-target="targetIndex:0" colek-game></a-entity>
+</a-scene>
 </body>
 </html>
