@@ -1,398 +1,138 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Colek Lidi AR - 3D & Scoreboard</title>
-    <style>
-      html,
-      body {
-        margin: 0;
-        width: 100%;
-        height: 100%;
-        overflow: hidden;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-        background: #0f172a;
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Colek Lidi AR</title>
+<script src="https://www.kivicube.com/lib/iframe-plugin.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#273b2e;color:#fff8e8}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1}
+[hidden]{display:none!important}button{font:inherit;cursor:pointer;border:0;font-weight:850;border-radius:14px;padding:15px 18px;color:#294232;background:#f4d17f}button:disabled{opacity:.6;cursor:wait}
+#hud{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;gap:10px;z-index:3;pointer-events:none}
+.stat{flex:1;background:#233e32ed;border:1px solid #d4ba79;border-radius:17px;text-align:center;padding:9px 6px;font-size:11px;font-weight:800;letter-spacing:.08em}
+.value{display:block;font-size:25px;line-height:1.3;color:#f4d17f;letter-spacing:0;margin-top:3px}
+#status{position:fixed;top:102px;left:14px;right:14px;z-index:3;text-align:center;pointer-events:none}
+#message{display:inline-block;max-width:100%;background:#233e32ed;padding:10px 14px;border-radius:15px;font-size:13px;font-weight:750}
+#feedback{font-weight:950;font-size:29px;margin-top:9px;text-shadow:0 2px 5px #17251d}
+#tools{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:15px;right:15px;z-index:4;display:flex;gap:10px;justify-content:center;pointer-events:none}
+#tools button{pointer-events:auto;border:1px solid #dec481;padding:11px 15px;background:#233e32ee;color:#fff3c9;font-size:12px}
+.overlay{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:22px;background:linear-gradient(145deg,#243e30f5,#75905ff0);overflow:auto}
+.card{width:min(100%,380px);background:#f8efd7;color:#294232;border-radius:27px;box-shadow:0 14px 55px #102c2155;padding:26px 23px;border:2px solid #d3b575;text-align:center}
+.card h1{margin:5px 0 14px;font-size:43px;letter-spacing:-.045em;line-height:1.05}.card h2{font-size:32px;margin:5px 0 14px;letter-spacing:-.04em}.card p{font-size:14px;line-height:1.55}.card button{width:100%;margin-top:10px;background:#2f543d;color:#fff8e8}
+.card .secondary{background:transparent;color:#294232;border:1px solid #294232}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}.rule{background:#e0edcd;padding:11px 4px;border-radius:14px;font-size:12px;font-weight:700}.rule.bad{background:#f6d6bd}.rule strong{display:block;font-size:25px}
+.sticks{position:relative;width:190px;height:100px;margin:0 auto 14px;background:#e3d5af;border-radius:50%}.sticks i{display:block;position:absolute;left:30px;top:43px;width:132px;height:7px;background:#a37640;border-radius:9px;box-shadow:0 2px 3px #442f1d55}.sticks i:nth-child(1){transform:rotate(32deg)}.sticks i:nth-child(2){transform:rotate(-18deg);background:#cb9d5f}.sticks i:nth-child(3){transform:rotate(64deg);background:#82633d}.sticks i:nth-child(4){transform:rotate(-45deg);background:#d7b67a}.sticks i:nth-child(5){transform:rotate(5deg);background:#a9814d}
+#diagnostic{position:fixed;inset:12%;z-index:11;background:#f8efd7;color:#294232;padding:18px;overflow:auto;border-radius:18px;box-shadow:0 8px 50px #0006}#diagnostic pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}#diagnostic button{margin:3px}
+#finalScore{font-weight:950;font-size:60px;line-height:1;margin:15px 0;color:#2f543d}
+</style>
+</head>
+<body>
+<iframe id="scene" allow="camera; microphone; xr-spatial-tracking; gyroscope; accelerometer; autoplay; fullscreen" title="Kivicube Colek Lidi"></iframe>
+<div id="hud" hidden><div class="stat">SCORE<span class="value" id="score">0</span></div><div class="stat">TIME<span class="value" id="timer">60</span></div><div class="stat">STICKS<span class="value" id="remaining">–</span></div></div>
+<div id="status" hidden><div id="message">Scan the card to begin.</div><div id="feedback"></div></div>
+<div id="tools" hidden><button id="retryBtn">RESTART</button><button id="debugBtn" hidden>CHECK OBJECTS</button><button id="pickListBtn" hidden>SELECT LIDI</button></div>
+<div class="overlay" id="startScreen"><div class="card"><h1>COLEK LIDI</h1><div class="sticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p>Pick the topmost stick without disturbing the sticks above it.</p><div class="rules"><div class="rule"><strong>+10</strong>Correct pick</div><div class="rule bad"><strong>−5</strong>Wrong pick</div></div><p>Time limit: 60 seconds.</p><button id="startBtn">START AR</button><p id="startError" hidden></p></div></div>
+<div class="overlay" id="gameOver" hidden><div class="card"><h2 id="endTitle">GAME OVER!</h2><p>Your final score</p><div id="finalScore">0</div><button id="restartBtn">PLAY AGAIN</button></div></div>
+<div id="diagnostic" hidden><h2>Scene objects</h2><p>Choose the vertical axis used by your Kivicube scene. Highest visible stick is picked first.</p><button id="axisY">Y UP</button><button id="axisZ">Z UP</button><button id="axisX">X UP</button><pre id="objectList"></pre><div id="pickList"></div><button id="closeDebug">CLOSE</button></div>
+<script>
+'use strict';
+const SCENE_ID='IpdImYggDpFMP99kX8lA1vQ4pVmfYdnq';
+const STICK_NAME=/(?:stick|lidi)/i;
+// Optional: enter exact names in top-to-bottom order if the models share the same position.
+const TOP_TO_BOTTOM=[];
+// Object dependencies from the existing deployed Colek Lidi scene.
+const BLOCKED_BY={"lidiputih-1":[],"lidiputih-2":["lidiputih-1"],"lidiputih-3":["lidiputih-2"],"lidiputih-4":["lidiputih-3"],"lidibiru-1":[],"lidibiru-2":["lidibiru-1"],"lidibiru-3":["lidibiru-2"],"lidibirugelap":["lidibiru-1","lidiputih-1"],"lidihijau-1":["lidibiru-1"],"lidihijau-2":["lidihijau-1"],"lidihijau-3":["lidihijau-2"],"lidikuning-1":["lidiputih-2"],"lidikuning-2":["lidikuning-1"],"lidikuning-3":["lidikuning-2"],"lidikuning-4":["lidikuning-3"],"lidimerah-1":["lidihijau-1","lidikuning-1"],"lidimerah-2":["lidimerah-1"],"lidimerah-3":["lidimerah-2"],"lidihitam-3":["lidimerah-1","lidikuning-2"],"lidihitam-4":["lidihitam-3"]};
+const norm=name=>String(name||"").trim().toLowerCase();
+let heightAxis=1; // 0 = X, 1 = Y, 2 = Z; diagnostic allows you to change it.
+const $=id=>document.getElementById(id);
+const iframe=$('scene');
+let api=null, sceneLoaded=false, sceneStarted=false, tracked=false, entered=false, gameStarted=false, ended=false, busy=false, preparing=false, prepared=false;
+let sticks=[], allObjects=[], handleToStick=new Map(), lastPick=new Map(), score=0, timeLeft=60, deadline=0, interval=null, feedbackTimeout=null;
+const describe=text=>$('message').textContent=text;
+function update(){ $('score').textContent=score;$('timer').textContent=timeLeft;$('remaining').textContent=prepared?sticks.filter(s=>!s.removed).length:'–'; }
+function feedback(text,color){clearTimeout(feedbackTimeout);$('feedback').textContent=text;$('feedback').style.color=color;feedbackTimeout=setTimeout(()=>$('feedback').textContent='',1100)}
+function renderPickList(){const list=$('pickList');list.replaceChildren();for(const stick of sticks.filter(s=>!s.removed)){const b=document.createElement('button');b.textContent=stick.name;b.onclick=()=>{$('diagnostic').hidden=true;pick(stick)};list.appendChild(b)}}
+function showHUD(){if(!entered||!sceneStarted)return;$('hud').hidden=false;$('status').hidden=false;$('tools').hidden=false;$('debugBtn').hidden=prepared;}
+function showError(msg){console.error(msg);$('startError').textContent=msg;$('startError').hidden=false;$('startScreen').hidden=false;$('startBtn').disabled=false;$('startBtn').textContent='TRY AGAIN';}
+function refreshDiagnostic(){const axis=['X','Y','Z'][heightAxis];$('objectList').textContent='Rule: '+(usesBlockMap()?'Named stick dependencies':'Height axis '+axis)+'\n'+allObjects.map(o=>o.name+' | '+(o.pos?o.pos.map(v=>Number(v).toFixed(4)).join(', '):'position unavailable')+(o.stick?'  [STICK]':'')).join('\n')}
+function height(s){return s.pos[heightAxis]}
+function usesBlockMap(){return sticks.length>1&&sticks.every(s=>Object.hasOwn(BLOCKED_BY,norm(s.name))&&BLOCKED_BY[norm(s.name)].every(n=>sticks.some(t=>norm(t.name)===n)))}
+function orderReady(){if(usesBlockMap())return true;if(TOP_TO_BOTTOM.length)return sticks.every(s=>TOP_TO_BOTTOM.includes(s.name));if(sticks.length<2)return true;return sticks.every(s=>s.pos&&Number.isFinite(height(s)))&&Math.max(...sticks.map(height))-Math.min(...sticks.map(height))>1e-7}
+function topmost(stick){const visible=sticks.filter(s=>!s.removed);if(usesBlockMap())return !BLOCKED_BY[norm(stick.name)].some(n=>visible.some(t=>norm(t.name)===n));if(TOP_TO_BOTTOM.length){const sorted=visible.slice().sort((a,b)=>TOP_TO_BOTTOM.indexOf(a.name)-TOP_TO_BOTTOM.indexOf(b.name));return sorted[0]===stick}const highest=Math.max(...visible.map(height));const tolerance=Math.max(1e-7,(Math.max(...sticks.map(height))-Math.min(...sticks.map(height)))*.0001);return height(stick)>=highest-tolerance}
+function canStart(){return entered&&sceneStarted&&prepared&&orderReady()&&!ended}
+function begin(){if(gameStarted||!canStart())return;gameStarted=true;deadline=Date.now()+60000;timeLeft=60;update();describe('PICK THE TOPMOST STICK!');clearInterval(interval);interval=setInterval(()=>{timeLeft=Math.max(0,Math.ceil((deadline-Date.now())/1000));update();if(timeLeft===0)finish(false)},150)}
+function finish(won){if(ended)return;gameStarted=false;ended=true;clearInterval(interval);clearTimeout(feedbackTimeout);$('feedback').textContent='';$('finalScore').textContent=score;$('endTitle').textContent=won?'ALL STICKS CLEARED!':'GAME OVER!';$('gameOver').hidden=false}
+async function pick(stick){
+ if(ended||busy||stick.removed||!canStart())return;
+ if(Date.now()-(lastPick.get(stick.name)||0)<350)return;lastPick.set(stick.name,Date.now());
+ if(!gameStarted)begin();if(!gameStarted||Date.now()>=deadline){finish(false);return}
+ busy=true;
+ try{
+   if(topmost(stick)){
+     await api.setObjectVisible(stick.handle,false);
+     stick.removed=true;score+=10;feedback('+10 POINTS!','#a8efa6');describe('Good pick! Find the next topmost stick.');
+     if(sticks.every(s=>s.removed)){update();finish(true);return}
+   }else{score-=5;feedback('−5 POINTS!','#ff9d91');describe('Wrong stick! Try the topmost one.')}
+   update();
+ }catch(e){console.error(e);describe('Object interaction failed. Check the scene.')}
+ finally{busy=false}
+}
+async function prepare(){
+ if(!api||!sceneLoaded||preparing||prepared)return;preparing=true;
+ try{
+  const handles=await api.getAllObjects();allObjects=await Promise.all(handles.map(async handle=>{const name=await api.getObjectName(handle)||'(unnamed object)';let pos=null;try{pos=await api.getPosition(handle)}catch(e){};return {handle,name,pos,stick:STICK_NAME.test(name),removed:false}}));
+  const named=allObjects.filter(s=>Object.hasOwn(BLOCKED_BY,norm(s.name)));
+  sticks=named.length>=2?named:allObjects.filter(s=>s.stick&&!/(board|playmat|gameboard|tapak|gelanggang|background)/i.test(s.name));
+  refreshDiagnostic();
+  if(sticks.length<2){describe('No separate stick objects found. Name each stick STICK_01, STICK_02, etc.');$('debugBtn').hidden=false;return}
+  // Use both named-object clicks and scene-level clicks. Map child mesh handles to their parent stick.
+  for(const stick of sticks){
+    handleToStick.set(stick.handle.id,stick);
+    try{await api.setObjectVisible(stick.handle,true)}catch(e){console.warn(e)}
+    try{await api.setDisableClick(stick.handle,false)}catch(e){console.warn(e)}
+    try{await api.on('click',()=>pick(stick),stick.handle)}catch(e){console.warn(e)}
+    if(typeof api.getChildren==='function'){
+      const seen=new Set([stick.handle.id]), queue=[stick.handle];
+      while(queue.length&&seen.size<150){
+        let children=[];try{children=await api.getChildren(queue.shift())||[]}catch(e){}
+        for(const child of children){if(seen.has(child.id))continue;seen.add(child.id);handleToStick.set(child.id,stick);queue.push(child);try{await api.setDisableClick(child,false)}catch(e){}}
       }
-
-      /* 3D perspective container when 3D view mode is toggled */
-      .stage-wrap {
-        width: 100%;
-        height: 100%;
-        transition: transform 0.35s ease, filter 0.35s ease;
-        transform-origin: center center;
-      }
-
-      .stage-wrap.view-3d {
-        transform: perspective(1100px) rotateX(14deg) scale(0.96);
-      }
-
-      iframe {
-        width: 100%;
-        height: 100%;
-        border: none;
-      }
-
-      .hud {
-        position: fixed;
-        left: 14px;
-        right: 14px;
-        bottom: 14px;
-        display: none;
-        flex-direction: column;
-        gap: 10px;
-        padding: 14px;
-        border-radius: 18px;
-        background: rgba(15, 23, 42, 0.92);
-        backdrop-filter: blur(12px);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: #f8fafc;
-        z-index: 100;
-      }
-
-      .hud.visible {
-        display: flex;
-      }
-
-      .hud-top {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .badge {
-        padding: 6px 12px;
-        border-radius: 999px;
-        font-size: 13px;
-        font-weight: 700;
-        background: #1e293b;
-        border: 1px solid #334155;
-      }
-
-      .badge-score {
-        color: #38bdf8;
-      }
-
-      .badge-lives {
-        color: #f87171;
-      }
-
-      .btn-group {
-        display: flex;
-        gap: 8px;
-      }
-
-      button {
-        border: none;
-        border-radius: 10px;
-        padding: 7px 12px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-      .btn-3d {
-        background: #f59e0b;
-        color: #0f172a;
-      }
-
-      .btn-3d.active {
-        background: #38bdf8;
-        color: #0f172a;
-      }
-
-      .btn-board {
-        background: #334155;
-        color: #f8fafc;
-      }
-
-      .status-box {
-        font-size: 13px;
-        color: #e2e8f0;
-        background: rgba(2, 6, 23, 0.55);
-        padding: 8px 10px;
-        border-radius: 10px;
-        text-align: center;
-      }
-
-      .stick-grid {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        max-height: 92px;
-        overflow-y: auto;
-      }
-
-      .stick-btn {
-        background: #1e293b;
-        color: #f8fafc;
-        border: 1px solid #475569;
-        padding: 6px 9px;
-        border-radius: 8px;
-        font-size: 11px;
-        font-weight: 600;
-      }
-
-      .stick-btn.picked {
-        opacity: 0.3;
-        text-decoration: line-through;
-        pointer-events: none;
-      }
-
-      /* Scoreboard modal */
-      .modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(2, 6, 23, 0.75);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-        z-index: 200;
-      }
-
-      .modal-backdrop.open {
-        display: flex;
-      }
-
-      .modal {
-        width: min(380px, 100%);
-        background: #0f172a;
-        border: 1px solid #334155;
-        border-radius: 18px;
-        padding: 18px;
-        color: #f8fafc;
-      }
-
-      .modal h3 {
-        margin: 0 0 10px;
-        font-size: 16px;
-      }
-
-      .scores-list {
-        list-style: none;
-        padding: 0;
-        margin: 0 0 14px;
-        display: grid;
-        gap: 6px;
-        font-size: 13px;
-      }
-
-      .scores-list li {
-        display: flex;
-        justify-content: space-between;
-        background: #1e293b;
-        padding: 8px 10px;
-        border-radius: 8px;
-      }
-    </style>
-    <script src="https://www.kivicube.com/lib/iframe-plugin.js"></script>
-  </head>
-  <body>
-    <div class="stage-wrap" id="stageWrap">
-      <iframe
-        id="kivicubeScene"
-        scene-id="IpdImYggDpFMP99kX8lA1vQ4pVmfYdnq"
-        title="Aha - Colek Lidi"
-      ></iframe>
-    </div>
-
-    <div class="hud" id="gameHud">
-      <div class="hud-top">
-        <span class="badge badge-score" id="scoreBadge">Score: 0</span>
-        <span class="badge badge-lives" id="livesBadge">Lives: 3</span>
-        <div class="btn-group">
-          <button class="btn-3d" id="view3dBtn" type="button">3D View</button>
-          <button class="btn-board" id="scoreboardBtn" type="button">Scoreboard</button>
-        </div>
-      </div>
-      <div class="status-box" id="statusBox">Scan the Colek Lidi board to start.</div>
-      <div class="stick-grid" id="stickGrid"></div>
-    </div>
-
-    <div class="modal-backdrop" id="scoreboardModal">
-      <div class="modal">
-        <h3>Colek Lidi Scoreboard (Top 5)</h3>
-        <ul class="scores-list" id="scoresList"></ul>
-        <div class="btn-group">
-          <button class="btn-3d" id="saveScoreBtn" type="button">Save Current Score</button>
-          <button class="btn-board" id="closeModalBtn" type="button">Close</button>
-        </div>
-      </div>
-    </div>
-
-         <script>
-      const STORAGE_KEY = "colek_lidi_scoreboard_v1";
-
-      const STICKS = [
-        { id: "lidiputih-1", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: [] },
-        { id: "lidiputih-2", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: ["lidiputih-1"] },
-        { id: "lidiputih-3", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: ["lidiputih-2"] },
-        { id: "lidiputih-4", points: 5,  penaltyPts: 3,  penaltyLives: 1, blockedBy: ["lidiputih-3"] },
-        { id: "lidibiru-1",    points: 10, penaltyPts: 5,  penaltyLives: 1, blockedBy: [] },
-        { id: "lidibiru-2",    points: 10, penaltyPts: 5,  penaltyLives: 1, blockedBy: ["lidibiru-1"] },
-        { id: "lidibiru-3",    points: 10, penaltyPts: 5,  penaltyLives: 1, blockedBy: ["lidibiru-2"] },
-        { id: "lidibirugelap", points: 15, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidibiru-1", "lidiputih-1"] },
-        { id: "lidihijau-1",   points: 15, penaltyPts: 6,  penaltyLives: 1, blockedBy: ["lidibiru-1"] },
-        { id: "lidihijau-2",   points: 15, penaltyPts: 6,  penaltyLives: 1, blockedBy: ["lidihijau-1"] },
-        { id: "lidihijau-3",   points: 15, penaltyPts: 6,  penaltyLives: 1, blockedBy: ["lidihijau-2"] },
-        { id: "lidikuning-1",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidiputih-2"] },
-        { id: "lidikuning-2",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidikuning-1"] },
-        { id: "lidikuning-3",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidikuning-2"] },
-        { id: "lidikuning-4",  points: 20, penaltyPts: 8,  penaltyLives: 1, blockedBy: ["lidikuning-3"] },
-        { id: "lidimerah-1",   points: 25, penaltyPts: 10, penaltyLives: 1, blockedBy: ["lidihijau-1", "lidikuning-1"] },
-        { id: "lidimerah-2",   points: 25, penaltyPts: 10, penaltyLives: 1, blockedBy: ["lidimerah-1"] },
-        { id: "lidimerah-3",   points: 25, penaltyPts: 10, penaltyLives: 1, blockedBy: ["lidimerah-2"] },
-        { id: "lidihitam-3",   points: 35, penaltyPts: 15, penaltyLives: 2, blockedBy: ["lidimerah-1", "lidikuning-2"] },
-        { id: "lidihitam-4",   points: 35, penaltyPts: 15, penaltyLives: 2, blockedBy: ["lidihitam-3"] }
-      ];
-
-      const state = {
-        tracked: false,
-        is3D: false,
-        score: 0,
-        lives: 4,
-        picked: new Set()
-      };
-
-      const iframeEl = document.querySelector("#kivicubeScene");
-      const stageWrapEl = document.querySelector("#stageWrap");
-      const hudEl = document.querySelector("#gameHud");
-      const scoreBadgeEl = document.querySelector("#scoreBadge");
-      const livesBadgeEl = document.querySelector("#livesBadge");
-      const view3dBtnEl = document.querySelector("#view3dBtn");
-      const scoreboardBtnEl = document.querySelector("#scoreboardBtn");
-      const statusBoxEl = document.querySelector("#statusBox");
-      const stickGridEl = document.querySelector("#stickGrid");
-      const modalEl = document.querySelector("#scoreboardModal");
-      const scoresListEl = document.querySelector("#scoresList");
-      const saveScoreBtnEl = document.querySelector("#saveScoreBtn");
-      const closeModalBtnEl = document.querySelector("#closeModalBtn");
-
-      // Show HUD immediately once scene starts so UI isn't stuck hidden if "tracked" doesn't fire on iframeEl
-      hudEl.classList.add("visible");
-
-      function renderHUD(message) {
-        scoreBadgeEl.textContent = `Score: ${state.score}`;
-        livesBadgeEl.textContent = `Lives: ${state.lives}`;
-        view3dBtnEl.textContent = state.is3D ? "Flat View" : "3D View";
-        view3dBtnEl.classList.toggle("active", state.is3D);
-        if (message) statusBoxEl.textContent = message;
-
-        document.querySelectorAll(".stick-btn").forEach((btn) => {
-          const id = btn.dataset.id;
-          btn.classList.toggle("picked", state.picked.has(id));
-          // Allow picking once tracked OR once sceneStart has occurred
-          btn.disabled = !state.tracked || state.lives <= 0 || state.picked.has(id);
-        });
-      }
-
-      function onPickStick(stickId) {
-        if (!state.tracked || state.lives <= 0 || state.picked.has(stickId)) return;
-        const cfg = STICKS.find((s) => s.id === stickId);
-        if (!cfg) return;
-
-        const blockers = cfg.blockedBy.filter((b) => !state.picked.has(b));
-        if (blockers.length > 0) {
-          state.score = Math.max(0, state.score - cfg.penaltyPts);
-          state.lives = Math.max(0, state.lives - cfg.penaltyLives);
-          renderHUD(
-            state.lives <= 0
-              ? `Game Over! ${cfg.id} was blocked by ${blockers[0]}.`
-              : `Penalty on ${cfg.id}! Blocked by ${blockers[0]} (-${cfg.penaltyPts} pts, -${cfg.penaltyLives} life).`
-          );
-          return;
-        }
-
-        state.picked.add(stickId);
-        state.score += cfg.points;
-
-        if (state.picked.size === STICKS.length) {
-          renderHUD(`Cleared all sticks! Final Score: ${state.score}`);
-        } else {
-          renderHUD(`Collected ${cfg.id} (+${cfg.points} pts).`);
-        }
-      }
-
-      function buildButtons() {
-        stickGridEl.innerHTML = "";
-        STICKS.forEach((s) => {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "stick-btn";
-          btn.dataset.id = s.id;
-          btn.textContent = `${s.id} (+${s.points})`;
-          btn.addEventListener("click", () => onPickStick(s.id));
-          stickGridEl.appendChild(btn);
-        });
-      }
-
-      function loadScores() {
-        try {
-          return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        } catch {
-          return [];
-        }
-      }
-
-      function renderScoreboard() {
-        const list = loadScores();
-        scoresListEl.innerHTML = list.length
-          ? list.map((row, idx) => `<li><span>#${idx + 1} ${row.label}</span><strong>${row.score} pts</strong></li>`).join("")
-          : `<li><span>No scores saved yet</span><strong>0 pts</strong></li>`;
-      }
-
-      view3dBtnEl.addEventListener("click", () => {
-        state.is3D = !state.is3D;
-        stageWrapEl.classList.toggle("view-3d", state.is3D);
-        renderHUD(state.is3D ? "3D perspective view enabled." : "Standard view enabled.");
-      });
-
-      scoreboardBtnEl.addEventListener("click", () => {
-        renderScoreboard();
-        modalEl.classList.add("open");
-      });
-
-      saveScoreBtnEl.addEventListener("click", () => {
-        const current = loadScores();
-        current.push({
-          label: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          score: state.score
-        });
-        current.sort((a, b) => b.score - a.score);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(current.slice(0, 5)));
-        renderScoreboard();
-      });
-
-      closeModalBtnEl.addEventListener("click", () => {
-        modalEl.classList.remove("open");
-      });
-
-      function activateGameplay(msg) {
-        state.tracked = true;
-        hudEl.classList.add("visible");
-        renderHUD(msg);
-      }
-
-      iframeEl.addEventListener("sceneStart", () => {
-        console.log("Kivicube event: sceneStart");
-        activateGameplay("Scene loaded! Scan the Colek Lidi board to play.");
-      });
-
-      iframeEl.addEventListener("tracked", () => {
-        console.log("Kivicube event: tracked");
-        activateGameplay("Board tracked! Sticks are dropping—pick unblocked sticks first.");
-      });
-
-      iframeEl.addEventListener("lostTrack", () => {
-        console.log("Kivicube event: lostTrack");
-        renderHUD("Tracking lost. Point camera back at the Colek Lidi board.");
-      });
-
-      buildButtons();
-      renderHUD("Waiting for scene to start...");
-    </script>
-  </body>
+    }
+  }
+  try{await api.on('objectClick',async event=>{
+    if(!event)return;const clicked=event.object;
+    let stick=clicked&&handleToStick.get(clicked.id);
+    if(!stick&&event.name)stick=sticks.find(s=>norm(s.name)===norm(event.name));
+    if(!stick&&clicked){try{const name=await api.getObjectName(clicked);stick=sticks.find(s=>norm(s.name)===norm(name))}catch(e){}}
+    if(stick)pick(stick);
+    else console.log('Unmapped object clicked',event.name,clicked);
+  })}catch(e){console.warn('Scene click listener unavailable',e)}
+  prepared=true;update();$('debugBtn').hidden=true;$('pickListBtn').hidden=false;
+  if(!orderReady()){describe('Stick heights are identical. Check the object positions.');$('debugBtn').hidden=false;}
+  else if(tracked){begin()}else{describe('Scan the card, then pick a stick.')}
+ }catch(e){console.error(e);describe('Unable to read scene objects. Open CHECK OBJECTS.');$('debugBtn').hidden=false}
+ finally{preparing=false}
+}
+iframe.addEventListener('ready',event=>{api=event.detail?.api||null;prepare()});
+iframe.addEventListener('loadSceneEnd',()=>{sceneLoaded=true;prepare()});
+iframe.addEventListener('sceneStart',()=>{sceneLoaded=true;sceneStarted=true;showHUD();describe('Scan your Colek Lidi card.');prepare();if(tracked)begin()});
+iframe.addEventListener('tracked',()=>{tracked=true;sceneLoaded=true;sceneStarted=true;showHUD();if(prepared&&!orderReady()){describe('Check stick heights before starting.');$('debugBtn').hidden=false;}else if(prepared)begin();else{describe('Card detected. Loading sticks…');prepare()}});
+iframe.addEventListener('lostTrack',()=>{tracked=false;describe('Find your card again.');});
+iframe.addEventListener('error',event=>showError('Kivicube could not start. Check camera permission or scene access. '+(event.detail?.message||'')));
+iframe.addEventListener('incompatibility',()=>showError('Open this page in Chrome or Safari with camera permission.'));
+$('startBtn').onclick=async()=>{
+ if(entered){location.reload();return}
+ if(!window.kivicubeIframePlugin){showError('Kivicube plugin failed to load. Refresh the page.');return}
+ entered=true;$('startBtn').disabled=true;$('startError').hidden=true;$('startScreen').hidden=true;
+ try{await kivicubeIframePlugin.openKivicubeScene(iframe,{sceneId:SCENE_ID,hideLogo:false,hideTitle:false,hideDownload:false,cameraPosition:'back',hideLoading:false,hideScan:false,hideTakePhoto:true,hideBackground:false,hideStart:false,disableOpenUrl:false})}
+ catch(e){showError('Unable to open the scene: '+(e.message||e))}
+};
+$('restartBtn').onclick=$('retryBtn').onclick=()=>location.reload();
+$('debugBtn').onclick=$('pickListBtn').onclick=()=>{refreshDiagnostic();renderPickList();$('diagnostic').hidden=false};
+$('closeDebug').onclick=()=>{$('diagnostic').hidden=true;if(orderReady()&&tracked)begin()};
+[1,2,0].forEach((axis,i)=>$(['axisY','axisZ','axisX'][i]).onclick=()=>{if(!gameStarted&&!ended){heightAxis=axis;refreshDiagnostic();describe(orderReady()?'Height axis updated. Close to begin.':'No height difference on this axis.')}});
+update();
+</script>
+</body>
 </html>
