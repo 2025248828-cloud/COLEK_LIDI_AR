@@ -21,10 +21,11 @@ body{position:relative;isolation:isolate}#xrOverlay{position:fixed;inset:0;z-ind
 </style>
 </head>
 <body>
+<video id="cameraFeed" autoplay muted playsinline style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover"></video>
 <div id="xrOverlay"><div id="hud"><div class="stat">SCORE<span class="value" id="score">0</span></div><div class="stat">TIME<span class="value" id="timer">60</span></div><div class="stat">STICKS<span class="value" id="left">20</span></div></div>
-<div id="scan" hidden><div class="frame"><span>LOOK AT A FLAT FLOOR</span></div></div>
-<div id="bottom"><div id="feedback"></div><div id="status">Find a flat floor to place the sticks.</div><button id="reset">PLAY AGAIN</button></div>
-<div class="overlay" id="start"><div class="card"><h1>COLEK LIDI</h1><div class="sticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p>Point your camera at a flat floor and tap to place the sticks. Pick a highlighted stick. Avoid trapped sticks.</p><div class="rules"><div class="rule"><strong>+10</strong>Correct pick</div><div class="rule bad"><strong>−5</strong>Wrong pick</div></div><p>You have 60 seconds!</p><button id="startBtn">START AR</button><p id="error" hidden></p></div></div>
+<div id="scan" hidden><div class="frame"><span>TAP TO PLACE STICKS</span></div></div>
+<div id="bottom"><div id="feedback"></div><div id="status">Tap the screen to place the sticks.</div><button id="reset">PLAY AGAIN</button></div>
+<div class="overlay" id="start"><div class="card"><h1>COLEK LIDI</h1><div class="sticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><p>Point your camera at a flat surface and tap to place the sticks on screen. Pick a highlighted stick. Avoid trapped sticks.</p><div class="rules"><div class="rule"><strong>+10</strong>Correct pick</div><div class="rule bad"><strong>−5</strong>Wrong pick</div></div><p>You have 60 seconds!</p><button id="startBtn">START AR</button><p id="error" hidden></p></div></div>
 <div class="overlay" id="over" hidden><div class="card"><h1 id="result">GAME OVER!</h1><p>Final score</p><div id="finalScore">0</div><button id="again">PLAY AGAIN</button></div></div>
 </div>
 <script>
@@ -37,44 +38,31 @@ function overlap(s,t){const a=s.a,b=s.b,c=t.a,d=t.b;const abC=cross(a,b,c),abD=c
 AFRAME.registerComponent('colek-game',{
  init(){
   this.scene=this.el.sceneEl;this.root=new THREE.Group();this.el.object3D.add(this.root);this.root.visible=false;this.sticks=[];this.tracked=false;this.running=false;this.ended=false;this.score=0;this.time=60;this.session=null;this.hitSource=null;this.lastHit=null;
-  this.ray=new THREE.Ray();this.reticle=new THREE.Mesh(new THREE.RingGeometry(.095,.105,40),new THREE.MeshBasicMaterial({color:0xf5d181,side:THREE.DoubleSide}));
-  this.reticle.geometry.rotateX(-Math.PI/2);this.reticle.visible=false;this.scene.object3D.add(this.reticle);this.reset();
-  this.scene.addEventListener('enter-vr',()=>{if(this.scene.is('ar-mode'))this.setupXR()});
+  this.raycaster=new THREE.Raycaster();this.reset();
   $('reset').onclick=$('again').onclick=()=>this.reset();
-  for(const btn of document.querySelectorAll('button'))btn.addEventListener('beforexrselect',e=>e.preventDefault());
+  this.scene.addEventListener('loaded',()=>this.bindTouch(),{once:true});
+  if(this.scene.hasLoaded)this.bindTouch();
  },
- async setupXR(){
-  const session=this.scene.renderer.xr.getSession();if(!session||this.session===session)return;
-  this.session=session;this.root.visible=false;this.tracked=false;this.lastHit=null;$('start').hidden=true;$('over').hidden=true;$('scan').hidden=false;$('status').textContent='Move your phone slowly to find a flat floor.';
-  const select=e=>this.xrSelect(e);session.addEventListener('select',select);
-  session.addEventListener('end',()=>{session.removeEventListener('select',select);this.hitSource?.cancel();this.hitSource=null;this.session=null;this.root.visible=false;this.reticle.visible=false;this.tracked=false;this.running=false;clearInterval(this.timer);$('scan').hidden=true;$('over').hidden=true;$('start').hidden=false;$('startBtn').disabled=false;$('startBtn').textContent='START AR';},{once:true});
-  try{
-   const viewer=await session.requestReferenceSpace('viewer');const source=await session.requestHitTestSource({space:viewer});
-   if(this.session!==session){source.cancel();return}this.hitSource=source;
-   const loop=(time,frame)=>{if(this.session!==session)return;session.requestAnimationFrame(loop);if(this.tracked)return;
-    const space=this.scene.renderer.xr.getReferenceSpace();if(!space)return;
-    this.lastHit=null;this.reticle.visible=false;
-    for(const result of frame.getHitTestResults(source)){
-     const pose=result.getPose(space);if(!pose)continue;const m=new THREE.Matrix4().fromArray(pose.transform.matrix),normal=new THREE.Vector3(0,1,0).transformDirection(m);
-     if(normal.y<.85)continue;this.lastHit=new THREE.Vector3().setFromMatrixPosition(m);this.reticle.position.copy(this.lastHit);this.reticle.position.y+=.002;this.reticle.visible=true;break;
-    }
-    $('status').textContent=this.lastHit?'Tap to place the sticks.':'Move your phone slowly to find a flat floor.';
-    $('scan').hidden=!!this.lastHit;
-   };session.requestAnimationFrame(loop);
-  }catch(error){await session.end().catch(()=>{});$('error').hidden=false;$('error').textContent='Floor detection unavailable: '+error.message;}
+ bindTouch(){
+  if(this.bound)return;this.bound=true;
+  this.scene.canvas.addEventListener('pointerup',event=>{
+   if(!this.cameraReady)return;
+   if(!this.tracked){this.tracked=true;this.root.visible=true;this.root.position.set(0,0,-1.55);this.root.rotation.set(0,0,0);this.fit();this.reset();return;}
+   if(!this.running||this.ended)return;
+   const rect=this.scene.canvas.getBoundingClientRect();
+   const ndc=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
+   this.root.updateWorldMatrix(true,true);this.raycaster.setFromCamera(ndc,this.scene.camera);
+   const ray=this.raycaster.ray;let best=null;
+   for(const s of this.sticks){if(s.removed)continue;
+    const a=new THREE.Vector3(s.a.x,s.a.y,s.z).applyMatrix4(this.root.matrixWorld),b=new THREE.Vector3(s.b.x,s.b.y,s.z).applyMatrix4(this.root.matrixWorld);
+    const v1=new THREE.Vector3(),v2=new THREE.Vector3();const distance=Math.sqrt(ray.distanceSqToSegment(a,b,v1,v2));const depth=v1.distanceTo(ray.origin);
+    if(distance>0.025)continue;
+    if(!best||distance<best.distance-.008||(Math.abs(distance-best.distance)<=.008&&depth<best.depth))best={stick:s,distance,depth};
+   }if(best)this.pick(best.stick);
+  });
+  window.addEventListener('resize',()=>this.fit());
  },
- xrSelect(event){
-  if(!this.tracked){if(!this.lastHit)return;this.root.position.copy(this.lastHit);this.root.rotation.set(-Math.PI/2,0,0);this.root.visible=true;this.reticle.visible=false;this.tracked=true;$('scan').hidden=true;this.reset();return;}
-  if(!this.running||this.ended)return;
-  const space=this.scene.renderer.xr.getReferenceSpace();if(!space)return;const pose=event.frame.getPose(event.inputSource.targetRaySpace,space);if(!pose)return;
-  const matrix=new THREE.Matrix4().fromArray(pose.transform.matrix);this.ray.origin.setFromMatrixPosition(matrix);this.ray.direction.set(0,0,-1).transformDirection(matrix);this.root.updateWorldMatrix(true,false);
-  let best=null;const v1=new THREE.Vector3(),v2=new THREE.Vector3();
-  for(const s of this.sticks){if(s.removed)continue;
-   const a=new THREE.Vector3(s.a.x,s.a.y,s.z).applyMatrix4(this.root.matrixWorld),b=new THREE.Vector3(s.b.x,s.b.y,s.z).applyMatrix4(this.root.matrixWorld);
-   const distance=Math.sqrt(this.ray.distanceSqToSegment(a,b,v1,v2)),depth=v1.distanceTo(this.ray.origin);if(depth<.03||distance>Math.max(.012,depth*.017))continue;
-   if(!best||distance<best.distance-.004||(Math.abs(distance-best.distance)<=.004&&depth<best.depth))best={stick:s,distance,depth};
-  }if(best)this.pick(best.stick);
- },
+ fit(){const camera=this.scene.camera;if(!camera)return;const width=2*1.32*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect;this.root.scale.setScalar(Math.min(1,width/.88));},
  refreshHighlights(){
   for(const s of this.sticks){const valid=!s.removed&&!this.sticks.some(t=>!t.removed&&t.i>s.i&&overlap(s,t));s.outline.visible=!s.removed&&(valid||s.wrongUntil>Date.now());s.outline.material.color.set(s.wrongUntil>Date.now()?0xff3434:0xffdc48);}
  },
@@ -90,7 +78,7 @@ AFRAME.registerComponent('colek-game',{
  reset(){
   if(this.timer)clearInterval(this.timer);if(this.flashTimer)clearTimeout(this.flashTimer);for(const s of this.sticks){this.root.remove(s.mesh);s.mesh.geometry.dispose();s.mesh.material.dispose();s.outline.material.dispose();clearTimeout(s.wrongTimer)}
   this.sticks=Array.from({length:N},(_,i)=>this.makeStick(i));this.running=false;this.ended=false;this.score=0;this.time=60;$('over').hidden=true;$('feedback').textContent='';this.update();this.refreshHighlights();
-  if(this.tracked){$('scan').hidden=true;this.begin()}else{$('status').textContent='Find a flat floor to place the sticks.'}
+  if(this.tracked){$('scan').hidden=true;this.begin()}else{$('status').textContent='Tap the screen to place the sticks.'}
  },
  update(){$('score').textContent=this.score;$('timer').textContent=this.time;$('left').textContent=this.sticks.filter(x=>!x.removed).length},
  begin(){
@@ -112,18 +100,26 @@ AFRAME.registerComponent('colek-game',{
 });
 window.addEventListener('DOMContentLoaded',()=>{
  const scene=document.querySelector('a-scene');
- const fail=message=>{$('start').hidden=false;$('error').hidden=false;$('error').textContent=message;$('startBtn').disabled=false;$('startBtn').textContent='TRY AGAIN';$('scan').hidden=true};
- $('startBtn').disabled=true;$('startBtn').textContent='CHECKING AR…';
- (async()=>{try{if(!window.isSecureContext)throw Error('Open the GitHub Pages HTTPS link.');if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-ar'))throw Error('Markerless floor AR needs a WebXR-compatible phone. Use Chrome on an ARCore-supported Android phone.');if(!scene.hasLoaded)await new Promise(resolve=>scene.addEventListener('loaded',resolve,{once:true}));$('startBtn').disabled=false;$('startBtn').textContent='START AR';}catch(error){fail(error.message)}})();
- $('startBtn').onclick=()=>{
+ const fail=message=>{$('start').hidden=false;$('error').hidden=false;$('error').textContent=message;$('startBtn').disabled=false;$('startBtn').textContent='TRY AGAIN';};
+ $('startBtn').onclick=async()=>{
   $('startBtn').disabled=true;$('startBtn').textContent='OPENING CAMERA…';$('error').hidden=true;
-  try{if(!navigator.xr||!scene.hasLoaded)throw Error('WebXR is unavailable. Use an ARCore-supported Android phone with Chrome.');Promise.resolve(scene.enterAR()).then(()=>scene.querySelector('[colek-game]').components['colek-game'].setupXR()).catch(error=>fail(error.message||'AR could not start.'));}catch(error){fail(error.message||'AR could not start.')}
+  let stream;
+  try{
+   if(!navigator.mediaDevices?.getUserMedia)throw Error('Open this HTTPS link in Chrome.');
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+   const video=$('cameraFeed');video.srcObject=stream;await video.play();
+   if(!scene.hasLoaded)await new Promise(resolve=>scene.addEventListener('loaded',resolve,{once:true}));
+   const game=scene.querySelector('[colek-game]').components['colek-game'];game.bindTouch();game.cameraReady=true;
+   scene.renderer.setClearColor(0x000000,0);scene.object3D.background=null;
+   $('start').hidden=true;$('scan').hidden=false;$('status').textContent='Tap the screen to place the sticks.';
+  }catch(error){stream?.getTracks().forEach(t=>t.stop());fail(error.name==='NotAllowedError'?'Allow camera access in Chrome and try again.':error.message||'Camera could not start.');}
  };
+ window.addEventListener('pagehide',()=> $('cameraFeed').srcObject?.getTracks().forEach(t=>t.stop()));
 });
 </script>
-<a-scene webxr="referenceSpaceType: local; requiredFeatures: hit-test,dom-overlay; optionalFeatures: local-floor; overlayElement: #xrOverlay" renderer="colorManagement: true; alpha: true; antialias: true" xr-mode-ui="enabled:false" device-orientation-permission-ui="enabled:false" embedded>
+<a-scene renderer="colorManagement: true; alpha: true; antialias: true" background="transparent:true" vr-mode-ui="enabled:false" device-orientation-permission-ui="enabled:false" embedded>
 <a-entity light="type:ambient; intensity:1.4"></a-entity><a-entity light="type:directional; intensity:2.0" position="-1 2 3"></a-entity>
-<a-camera position="0 0 0" look-controls="enabled:false"></a-camera>
+<a-camera position="0 0 0" look-controls="enabled:false" wasd-controls="enabled:false"></a-camera>
 <a-entity colek-game></a-entity>
 </a-scene>
 </body>
