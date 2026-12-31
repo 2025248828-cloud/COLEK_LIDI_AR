@@ -76,7 +76,7 @@ AFRAME.registerComponent('colek-game',{
   const top=new THREE.Mesh(new THREE.PlaneGeometry(.92,.92),new THREE.MeshBasicMaterial({map:tex}));top.position.z=-.005;this.root.add(top);
  },
  refreshHighlights(){
-  for(const s of this.sticks){const valid=!s.removed&&!this.sticks.some(t=>!t.removed&&t.i>s.i&&overlap(s,t));s.outline.visible=!s.removed&&(valid||s.wrongUntil>Date.now());s.outline.material.color.set(s.wrongUntil>Date.now()?0xff3434:0xffdc48);}
+  for(const s of this.sticks){const valid=!s.removed&&!this.sticks.some(t=>!t.removed&&t.i>s.i&&overlap(s,t));s.outline.visible=!s.removed&&(valid||s.wrongUntil>Date.now());s.outline.material.color.set(s.wrongUntil>Date.now()?0xff3434:0xffff00);s.mesh.material.emissive.set(s.wrongUntil>Date.now()?0xff2222:valid?0xffd500:0x000000);s.mesh.material.emissiveIntensity=valid||s.wrongUntil>Date.now()?0.65:0;}
  },
  makeStick(i){
   const len=.39+Math.random()*.17,angle=Math.random()*Math.PI,x=(Math.random()-.5)*.23,y=(Math.random()-.5)*.18,z=.012+i*.011;
@@ -84,11 +84,13 @@ AFRAME.registerComponent('colek-game',{
   const a={x:x-dx,y:y-dy},b={x:x+dx,y:y+dy};
   const mesh=new THREE.Mesh(new THREE.CylinderGeometry(R,R,len,10),new THREE.MeshStandardMaterial({color:palette[i%palette.length],roughness:.75,metalness:0}));
   mesh.position.set(x,y,z);mesh.rotation.z=angle-Math.PI/2;this.root.add(mesh);
-  const outline=new THREE.Mesh(mesh.geometry,new THREE.MeshBasicMaterial({color:0xffdc48,side:THREE.BackSide,depthWrite:false}));outline.scale.set(1.8,1.025,1.8);mesh.add(outline);
+  const capsule=(path,r,h)=>{path.moveTo(-r,-h);path.absarc(0,-h,r,Math.PI,2*Math.PI,false);path.lineTo(r,h);path.absarc(0,h,r,0,Math.PI,false);path.lineTo(-r,-h);};
+  const shape=new THREE.Shape();capsule(shape,R*2.1,len/2);const hole=new THREE.Path();capsule(hole,R*0.95,len/2);shape.holes.push(hole);
+  const outline=new THREE.Mesh(new THREE.ShapeGeometry(shape),new THREE.MeshBasicMaterial({color:0xffff00,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false}));outline.position.z=R*1.2;outline.renderOrder=20;mesh.add(outline);
   return {i,a,b,z,mesh,outline,wrongUntil:0,removed:false};
  },
  reset(){
-  if(this.timer)clearInterval(this.timer);if(this.flashTimer)clearTimeout(this.flashTimer);for(const s of this.sticks){this.root.remove(s.mesh);s.mesh.geometry.dispose();s.mesh.material.dispose();s.outline.material.dispose();clearTimeout(s.wrongTimer)}
+  if(this.timer)clearInterval(this.timer);if(this.flashTimer)clearTimeout(this.flashTimer);for(const s of this.sticks){this.root.remove(s.mesh);s.mesh.geometry.dispose();s.mesh.material.dispose();s.outline.geometry.dispose();s.outline.material.dispose();clearTimeout(s.wrongTimer)}
   this.sticks=Array.from({length:N},(_,i)=>this.makeStick(i));this.running=false;this.ended=false;this.score=0;this.time=60;$('over').hidden=true;$('feedback').textContent='';this.update();this.refreshHighlights();
   if(this.tracked){$('scan').hidden=true;this.begin()}else{$('status').textContent='Tap the screen to place the sticks.'}
  },
