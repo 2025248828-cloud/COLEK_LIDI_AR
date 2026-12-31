@@ -78,12 +78,28 @@ AFRAME.registerComponent('colek-game',{
   this.root.scale.setScalar(width/0.92);
  },
  makeBoard(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const c=canvas.getContext('2d');
+  c.fillStyle='#fce4d4';c.fillRect(0,0,512,512);
+  const colors=['#d45b3d','#145477','#85883b','#ffad00'];
+  const n=16, sz=512/n, half=sz/2;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   if(x!==0&&x!==n-1&&y!==0&&y!==n-1)continue;
+   const a=x*sz,b=y*sz;
+   c.fillStyle=colors[(x+y)%4];c.fillRect(a,b,sz,sz);
+   c.fillStyle='#fce4d4';
+   for(let k=0;k<4;k++){
+    c.save();c.translate(a+half,b+half);c.rotate(k*Math.PI/2);
+    c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-9,-8,0,-14);c.quadraticCurveTo(9,-8,0,0);
+    c.fill();c.restore();
+   }
+  }
+  c.strokeStyle='#85883b';c.lineWidth=3;c.strokeRect(sz+1,sz+1,512-sz*2-2,512-sz*2-2);
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
   const top=new THREE.Mesh(
    new THREE.PlaneGeometry(.92,.92),
-   new THREE.MeshBasicMaterial({color:'#fce4d4',transparent:true,opacity:0.7,side:THREE.DoubleSide})
+   new THREE.MeshBasicMaterial({map:tex,transparent:true,opacity:0.6,side:THREE.DoubleSide})
   );
-  top.position.z=-.005;
-  this.root.add(top);
+  top.position.z=-.005;this.root.add(top);
  },
  refreshHighlights(){
   for(const s of this.sticks){const valid=!s.removed&&!this.sticks.some(t=>!t.removed&&t.i>s.i&&overlap(s,t));s.outline.visible=!s.removed&&(valid||s.wrongUntil>Date.now());s.outline.material.color.set(s.wrongUntil>Date.now()?0xff3434:0xffff00);s.mesh.material.emissive.set(s.wrongUntil>Date.now()?0xff2222:valid?0xffd500:0x000000);s.mesh.material.emissiveIntensity=valid||s.wrongUntil>Date.now()?0.65:0;}
