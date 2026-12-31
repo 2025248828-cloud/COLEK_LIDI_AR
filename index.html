@@ -71,16 +71,19 @@ AFRAME.registerComponent('colek-game',{
   });
   window.addEventListener('resize',()=>this.fit());
  },
- fit(){const camera=this.scene.camera;if(!camera)return;const width=2*1.32*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect;this.root.scale.setScalar(Math.min(1,width/1.02));},
+ fit(){
+  const camera=this.scene.camera;if(!camera)return;
+  const dist=Math.abs(this.root.position.z)||1.55;
+  const width=2*dist*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect;
+  this.root.scale.setScalar(width/0.92);
+ },
  makeBoard(){
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const c=canvas.getContext('2d');
-  c.fillStyle='#fce4d4';c.fillRect(0,0,512,512);
-  const colors=['#d45b3d','#145477','#85883b','#ffad00'];
-  for(let y=0;y<8;y++)for(let x=0;x<8;x++){if(x!==0&&x!==7&&y!==0&&y!==7)continue;const a=x*64,b=y*64;c.fillStyle=colors[(x+y)%4];c.fillRect(a,b,64,64);c.fillStyle='#fce4d4';for(let k=0;k<4;k++){c.save();c.translate(a+32,b+32);c.rotate(k*Math.PI/2);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-18,-16,0,-28);c.quadraticCurveTo(18,-16,0,0);c.fill();c.restore();}}
-  c.strokeStyle='#85883b';c.lineWidth=4;c.strokeRect(65,65,382,382);
-  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-  const base=new THREE.Mesh(new THREE.BoxGeometry(.92,.92,.045),new THREE.MeshStandardMaterial({color:'#145477',roughness:1}));base.position.z=-.029;this.root.add(base);
-  const top=new THREE.Mesh(new THREE.PlaneGeometry(.92,.92),new THREE.MeshBasicMaterial({map:tex}));top.position.z=-.005;this.root.add(top);
+  const top=new THREE.Mesh(
+   new THREE.PlaneGeometry(.92,.92),
+   new THREE.MeshBasicMaterial({color:'#fce4d4',transparent:true,opacity:0.7,side:THREE.DoubleSide})
+  );
+  top.position.z=-.005;
+  this.root.add(top);
  },
  refreshHighlights(){
   for(const s of this.sticks){const valid=!s.removed&&!this.sticks.some(t=>!t.removed&&t.i>s.i&&overlap(s,t));s.outline.visible=!s.removed&&(valid||s.wrongUntil>Date.now());s.outline.material.color.set(s.wrongUntil>Date.now()?0xff3434:0xffff00);s.mesh.material.emissive.set(s.wrongUntil>Date.now()?0xff2222:valid?0xffd500:0x000000);s.mesh.material.emissiveIntensity=valid||s.wrongUntil>Date.now()?0.65:0;}
